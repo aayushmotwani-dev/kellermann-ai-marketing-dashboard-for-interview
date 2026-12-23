@@ -98,6 +98,7 @@ Opens at `http://localhost:8501`. The CSV file must stay in the same folder as `
 kellermann-ai-marketing-dashboard-for-interview/
 ├── app.py                  # Full dashboard — UI, logic, charts
 ├── kellermann_data.csv     # Simulated post dataset
+├── .streamlit/config.toml  # Dark theme colours
 ├── requirements.txt        # streamlit, pandas, plotly
 └── README.md
 ```

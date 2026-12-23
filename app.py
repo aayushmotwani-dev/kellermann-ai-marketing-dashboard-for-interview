@@ -18,7 +18,7 @@ st.set_page_config(
     page_title="Kellermann | Social Media Intelligence",
     page_icon="💡",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 if px is None or pd is None:
@@ -39,9 +39,10 @@ html, body, [data-testid="stAppViewContainer"] {
   background: var(--bg) !important; color: var(--text) !important; font-family: var(--display);
 }
 #MainMenu, footer, header { visibility: hidden; }
+[data-testid="stExpandSidebarButton"], [data-testid="stExpandSidebarButton"] * { visibility: visible; }
 [data-testid="stDecoration"] { display: none; }
 [data-testid="stSidebar"] { background: var(--surface) !important; border-right: 1px solid var(--border) !important; }
-[data-testid="stSidebar"] * { font-family: var(--display) !important; }
+[data-testid="stSidebar"] *:not([data-testid="stIconMaterial"]) { font-family: var(--display) !important; }
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
@@ -67,6 +68,7 @@ div[data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid var(--border) 
 button[data-baseweb="tab"] { font-family: var(--mono) !important; font-size: 0.78rem !important; letter-spacing: 0.08em !important; text-transform: uppercase !important; border-radius: 6px 6px 0 0 !important; padding: 10px 18px !important; color: var(--muted) !important; }
 button[data-baseweb="tab"][aria-selected="true"] { color: var(--accent) !important; background: rgba(245,158,11,0.06) !important; }
 [data-testid="stDataFrame"] { border: 1px solid var(--border) !important; border-radius: 8px; }
+span[data-tag], span[data-tag] * { color: #0a0a0b !important; }
 span[data-baseweb="tag"] { background: rgba(245,158,11,0.15) !important; }
 </style>
 """, unsafe_allow_html=True)
@@ -145,7 +147,7 @@ if df.empty:
 
 with st.sidebar:
     st.markdown('<div style="font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;margin-bottom:4px;">💡 Kellermann</div>', unsafe_allow_html=True)
-    st.markdown('<div style="font-family:\'DM Mono\',monospace;font-size:0.70rem;color:#666;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:20px;">Dashboard Controls</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font-family:\'DM Mono\',monospace;font-size:0.70rem;color:#888;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:20px;">Dashboard Controls</div>', unsafe_allow_html=True)
     platforms = unique_sorted(df, "Platform")
     products  = unique_sorted(df, "Product_Featured")
     campaigns = unique_sorted(df, "Campaign")
@@ -157,7 +159,7 @@ with st.sidebar:
     start_d = sel_range[0] if isinstance(sel_range, (tuple, list)) and len(sel_range) >= 1 else min_d
     end_d   = sel_range[1] if isinstance(sel_range, (tuple, list)) and len(sel_range) >= 2 else max_d
     st.divider()
-    st.markdown('<div style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:#444;text-transform:uppercase;letter-spacing:0.1em;">Note: Simulated data for demo purposes</div>', unsafe_allow_html=True)
+    st.markdown('<div style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:#888;text-transform:uppercase;letter-spacing:0.1em;">Note: Simulated data for demo purposes</div>', unsafe_allow_html=True)
 
 fdf = df.copy()
 if sel_platforms: fdf = fdf[fdf["Platform"].isin(sel_platforms)]
@@ -197,9 +199,11 @@ with tab1:
         insight_box(
             f"<b>{top_platform}</b> is the highest-reach platform with "
             f"<b>{fmt_num(int(fdf[fdf['Platform']==top_platform]['Views'].sum()))}</b> total views. "
-            f"However, <b>{best_er_plat}</b> drives the highest engagement rate. "
-            f"Recommendation: <b>scale volume on {top_platform}</b> and "
-            f"<b>optimise content quality on {best_er_plat}</b>."
+            + (f"It also has the highest engagement rate. Recommendation: <b>scale volume on {top_platform}</b>."
+               if best_er_plat == top_platform else
+               f"However, <b>{best_er_plat}</b> drives the highest engagement rate. "
+               f"Recommendation: <b>scale volume on {top_platform}</b> and "
+               f"<b>optimise content quality on {best_er_plat}</b>.")
         )
 
         # ── Line chart
@@ -217,8 +221,8 @@ with tab1:
             xaxis_title="", yaxis_title="Total Views",
             **DARK_LAYOUT
         )
-        fig_ts.update_xaxes(showgrid=False, zeroline=False, color="#555")
-        fig_ts.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#555")
+        fig_ts.update_xaxes(showgrid=False, zeroline=False, color="#999")
+        fig_ts.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
         st.plotly_chart(fig_ts, width="stretch", key="ts_line")
 
         col_a, col_b = st.columns(2, gap="large")
@@ -238,8 +242,8 @@ with tab1:
                 xaxis_title="Total Views", yaxis_title="Avg Engagement Rate (%)",
                 showlegend=False, **DARK_LAYOUT
             )
-            fig_bub.update_xaxes(showgrid=False, zeroline=False, color="#555")
-            fig_bub.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#555")
+            fig_bub.update_xaxes(showgrid=False, zeroline=False, color="#999")
+            fig_bub.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
             st.plotly_chart(fig_bub, width="stretch", key="plat_bubble")
 
         with col_b:
@@ -269,12 +273,13 @@ with tab1:
             )
             fig_camp.update_layout(
                 title="Campaign Performance — Total Views (color = Avg ER %)",
+                xaxis_range=[0, camp["Views"].max() * 1.12],
                 xaxis_title="Total Views", yaxis_title="",
                 coloraxis_colorbar=dict(title="Avg ER %", title_font=dict(size=10,color="#888"),
                                         tickfont=dict(size=10,color="#888"), thickness=10),
                 **DARK_LAYOUT
             )
-            fig_camp.update_xaxes(showgrid=False, zeroline=False, color="#555")
+            fig_camp.update_xaxes(showgrid=False, zeroline=False, color="#999")
             fig_camp.update_yaxes(showgrid=False, zeroline=False, color="#aaa")
             st.plotly_chart(fig_camp, width="stretch", key="camp_bar")
 
@@ -287,17 +292,17 @@ with tab2:
         ai_df = fdf[fdf["AI_Generated_Caption"].isin(["Yes","No"])]
         ai_stats = ai_df.groupby("AI_Generated_Caption", as_index=False).agg(
             Avg_ER=("Engagement_Rate","mean"), Posts=("AI_Generated_Caption","count"))
-        yes_er = float(ai_stats.loc[ai_stats["AI_Generated_Caption"]=="Yes","Avg_ER"].values[0]) \
-                 if "Yes" in ai_stats["AI_Generated_Caption"].values else 0.0
-        no_er  = float(ai_stats.loc[ai_stats["AI_Generated_Caption"]=="No","Avg_ER"].values[0]) \
-                 if "No"  in ai_stats["AI_Generated_Caption"].values else 0.0
-        diff = yes_er - no_er
-        direction = "outperforming" if diff > 0 else "underperforming vs."
-        insight_box(
-            f"AI-generated captions are <b>{direction} human-written captions</b> by "
-            f"<b>{abs(diff):.1f}%</b> in engagement rate. "
-            + ("Scale up AI prompting." if diff > 0 else "Refine AI prompts — try product-specific language.")
-        )
+        avg_er_by_type = ai_stats.set_index("AI_Generated_Caption")["Avg_ER"]
+        if {"Yes", "No"} <= set(avg_er_by_type.index):
+            diff = avg_er_by_type["Yes"] - avg_er_by_type["No"]
+            direction = "outperforming" if diff > 0 else "underperforming vs."
+            insight_box(
+                f"AI-generated captions are <b>{direction} human-written captions</b> by "
+                f"<b>{abs(diff):.1f} percentage points</b> in engagement rate. "
+                + ("Scale up AI prompting." if diff > 0 else "Refine AI prompts — try product-specific language.")
+            )
+        else:
+            insight_box("The current filters leave only one caption type, so AI and human captions cannot be compared.")
 
         col1, col2 = st.columns(2, gap="large")
         with col1:
@@ -324,7 +329,7 @@ with tab2:
             fig_ai.update_xaxes(showgrid=False, zeroline=False, color="#aaa",
                                  ticktext=["Human Caption", "AI Caption"],
                                  tickvals=["No", "Yes"])
-            fig_ai.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#555")
+            fig_ai.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
             st.plotly_chart(fig_ai, width="stretch", key="ai_bar")
 
         with col2:
@@ -350,16 +355,20 @@ with tab2:
                 showlegend=False, **DARK_LAYOUT
             )
             fig_pt.update_xaxes(showgrid=False, zeroline=False, color="#aaa")
-            fig_pt.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#555")
+            fig_pt.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
             st.plotly_chart(fig_pt, width="stretch", key="pt_bar")
 
         st.markdown('<div class="section-label">AI Caption × Post Format — Engagement Rate Heatmap</div>', unsafe_allow_html=True)
-        insight_box(f"<b>{top_pt}</b> format has the highest avg engagement rate. Combined with AI captions, this is the recommended format for the next campaign cycle.", kind="blue")
         heat = (fdf[fdf["AI_Generated_Caption"].isin(["Yes","No"])]
                 .groupby(["Post_Type","AI_Generated_Caption"], as_index=False)["Engagement_Rate"]
                 .mean().round(2))
         heat_pivot = heat.pivot(index="Post_Type", columns="AI_Generated_Caption",
-                                values="Engagement_Rate").fillna(0)
+                                values="Engagement_Rate")
+        if not heat.empty:
+            best = heat.loc[heat["Engagement_Rate"].idxmax()]
+            caption = "AI-generated" if best["AI_Generated_Caption"] == "Yes" else "human-written"
+            insight_box(f"<b>{best['Post_Type']}</b> posts with <b>{caption} captions</b> have the highest avg engagement rate "
+                        f"({best['Engagement_Rate']:.1f}%). This is the recommended combination for the next campaign cycle.", kind="blue")
         fig_heat = px.imshow(heat_pivot,
                              color_continuous_scale=[[0,"#111113"],[0.5,"#7c2d12"],[1.0,AMBER]],
                              text_auto=".1f",
@@ -418,10 +427,11 @@ with tab3:
             ))
         fig_prod.update_layout(
             title="Total Views per Product (amber = top performer)",
+            xaxis_range=[0, prod["Views"].max() * 1.12],
             xaxis_title="Total Views", yaxis_title="",
             showlegend=False, **DARK_LAYOUT
         )
-        fig_prod.update_xaxes(showgrid=False, zeroline=False, color="#555")
+        fig_prod.update_xaxes(showgrid=False, zeroline=False, color="#999")
         fig_prod.update_yaxes(showgrid=False, zeroline=False, color="#aaa")
         st.plotly_chart(fig_prod, width="stretch", key="prod_bar")
 
@@ -446,8 +456,8 @@ with tab3:
             xaxis_title="Total Views", yaxis_title="Avg Engagement Rate (%)",
             showlegend=False, **DARK_LAYOUT
         )
-        fig_sc.update_xaxes(showgrid=False, zeroline=False, color="#555")
-        fig_sc.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#555")
+        fig_sc.update_xaxes(showgrid=False, zeroline=False, color="#999")
+        fig_sc.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
         st.plotly_chart(fig_sc, width="stretch", key="prod_bubble")
 
 
