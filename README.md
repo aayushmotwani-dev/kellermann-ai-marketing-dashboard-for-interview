@@ -1,4 +1,4 @@
-# Kellermann — AI Social Media Command Center
+# Kellermann Marketing Dashboard
 
 A social media analytics dashboard built for **Kellermann GmbH**, a premium German motorcycle LED indicator brand. Tracks campaign performance, compares AI-generated vs human-written caption effectiveness, and surfaces content recommendations — all inside a dark-themed Streamlit UI.
 
