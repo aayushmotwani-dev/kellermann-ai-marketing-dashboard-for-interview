@@ -1,117 +1,66 @@
-# Kellermann — social media analytics with Python and Streamlit
+# Kellermann social media dashboard
 
-I built this dashboard for my working student application at Kellermann GmbH. It uses **180 simulated posts** to explore campaign performance and compare AI-generated captions with manually written ones. The results describe the sample dataset only.
+I built this dashboard in Python and Streamlit for my working student application at Kellermann GmbH, a maker of motorcycle indicators. It uses 180 simulated posts to compare platforms, products, post formats, and AI-written with human-written captions. The results describe the sample data only.
 
-![Simulated views by platform. TikTok had 911,299 views from 42 posts, YouTube 706,220 from 58 and Instagram 645,039 from 80.](docs/platform-views.svg)
+![Performance tab with key figures and views per week](docs/performance.webp)
 
-[View the simulated post data](kellermann_data.csv)
+## What it shows
 
----
+Four filters apply everywhere: platform, product, campaign type and date range. The row of lights at the top shows how many of the 180 posts are selected.
 
-## What It Does
+| Tab | Content |
+| --- | --- |
+| Performance | Views, engagements and engagement rate, views per week, platforms and campaign types |
+| Content and AI | AI captions against human captions, and the four post formats. Every dot is one post |
+| Products | Views and engagement rate of the eight indicator lines |
+| Raw data | The filtered posts as a table, with a CSV download |
 
-The dashboard ingests a structured social media dataset (180 posts across Instagram, TikTok, and YouTube, Jan–Jun 2024) and gives you four views:
+The sentences above the charts are calculated from the selection, so they change with the filters.
 
-**01 · Performance**
-- KPI strip: total views, total engagements, average engagement rate, posts analyzed
-- Weekly views over time, broken down by platform
-- Platform bubble chart: reach vs. engagement rate vs. post volume
-- Engagement type split (Likes / Comments / Shares / Saves)
-- Campaign-type performance bar chart with engagement rate color encoding
-- Auto-generated insight text that adapts to the filtered data
+![Engagement rate of every post with AI and human captions](docs/content.webp)
 
-**02 · Content & AI**
-- Direct comparison of AI-generated captions vs human-written ones (avg engagement rate)
-- Post format breakdown: Image, Reel, Story, Video — ranked by engagement
-- AI Caption × Post Format heatmap to find the highest-performing combinations
-- Recommendations that update based on what the data shows
+![Views and engagement rate per product](docs/products.webp)
 
-**03 · Products**
-- Per-product reach and engagement rate across all 8 Kellermann indicator lines (Atto® DF, Blisk, Jetstream®, Bullet 1000®, Dayron®, BL 1000, Rhombus S, micro S)
-- Views vs. ER bubble chart (bubble size = post count)
-- Automated callouts for best reach product vs. best engagement product
+## The data
 
-**04 · Raw Data**
-- Full filtered table sorted by total engagements
-- CSV export button for the current filter state
-
-**Sidebar filters** apply across all tabs: Platform, Product, Campaign Type, and Date Range.
-
----
-
-## Stack
-
-| Layer | Tool |
-|---|---|
-| Language | Python 3.9+ |
-| UI / Server | Streamlit |
-| Data | Pandas |
-| Charts | Plotly (Express + Graph Objects) |
-| Styling | Custom CSS injected via `st.markdown` (DM Mono + Syne fonts) |
-
-No external API calls. No database. Runs entirely from a single CSV file.
-
----
-
-## Dataset
-
-`kellermann_data.csv` — 180 simulated posts, Jan 2024 to Jun 2024.
+[kellermann_data.csv](kellermann_data.csv) holds 180 simulated posts from January to June 2024.
 
 | Field | Values |
-|---|---|
+| --- | --- |
 | Platform | Instagram, TikTok, YouTube |
 | Product | Atto® DF, Blisk, Jetstream®, Bullet 1000®, Dayron®, BL 1000, Rhombus S, micro S |
-| Post Type | Image, Reel, Story, Video |
+| Post type | Image, Reel, Story, Video |
 | Campaign | Brand Story, Collab, Community, Product Launch, Seasonal Sale, Tutorial |
-| Metrics | Views, Likes, Comments, Shares, Saves |
-| AI Caption | Yes / No |
+| Metrics | Views, likes, comments, shares, saves |
+| AI caption | Yes or no |
 
-All data is simulated for demo purposes.
+## Run it
 
----
-
-## Running It
-
-**Requirements:** Python 3.9+
+Requires Python 3.10 or newer.
 
 ```bash
-# 1. Clone
 git clone https://github.com/aayushmotwani-dev/kellermann-ai-marketing-dashboard-for-interview.git
 cd kellermann-ai-marketing-dashboard-for-interview
-
-# 2. (Optional but recommended) virtual environment
-python -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-
-# 3. Install
 pip install -r requirements.txt
-
-# 4. Run
 streamlit run app.py
 ```
 
-Opens at `http://localhost:8501`. The CSV file must stay in the same folder as `app.py`.
+It opens at http://localhost:8501. No accounts and no other services are needed.
 
----
+`python test_app.py` runs the dashboard without a browser, changes the filters and compares the figures with the CSV file.
 
-## Project Structure
+## Files
 
-```
-kellermann-ai-marketing-dashboard-for-interview/
-├── app.py                  # Full dashboard — UI, logic, charts
-├── kellermann_data.csv     # Simulated post dataset
-├── .streamlit/config.toml  # Dark theme colours
-├── requirements.txt        # streamlit, pandas, plotly
-└── README.md
-```
+| File | Content |
+| --- | --- |
+| `app.py` | The whole dashboard |
+| `test_app.py` | The test |
+| `static` | The Barlow typeface (SIL Open Font License) |
+| `.streamlit/config.toml` | Colours and fonts |
 
----
+## License
 
-## Context
-
-Kellermann GmbH makes high-end motorcycle LED indicators sold across Europe. The challenge this dashboard addresses: as a small marketing team, how do you quickly identify which platforms, products, post formats, and caption strategies are actually worth doubling down on — without digging through spreadsheets?
-
-The goal was to build something that could realistically sit in a weekly marketing review and give clear, actionable answers without requiring a data analyst.
+[MIT](LICENSE) for the code and the simulated data. Kellermann and the product names are trademarks of Kellermann GmbH. This is an application project and not an official product.
 
 ---
 

@@ -1,478 +1,256 @@
-import os
-from collections import defaultdict
+from pathlib import Path
 
+import pandas as pd
+import plotly.graph_objects as go
 import streamlit as st
 
-try:
-    import pandas as pd
-except Exception:
-    pd = None
+CSV = Path(__file__).with_name("kellermann_data.csv")
+METRICS = ["Views", "Likes", "Comments", "Shares", "Saves"]
 
-try:
-    import plotly.express as px
-    import plotly.graph_objects as go
-except Exception:
-    px = None
+AMBER, GREY, INK, SOFT, LINE, SURFACE = "#f2a516", "#6f7a84", "#eceeef", "#a4adb5", "#2a2f34", "#111315"
+# Checked for colour-blind safety against the dark background
+PLATFORM_COLORS = {"Instagram": "#d55181", "TikTok": "#3987e5", "YouTube": "#c98500"}
 
-st.set_page_config(
-    page_title="Kellermann | Social Media Intelligence",
-    page_icon="💡",
-    layout="wide",
-    initial_sidebar_state="auto",
-)
+st.set_page_config(page_title="Kellermann | Social Media Dashboard", page_icon=":material/turn_right:", layout="wide")
 
-if px is None or pd is None:
-    st.error("Run: pip install plotly pandas")
-    st.stop()
-
-st.markdown("""
+st.html("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
-:root {
-  --bg: #0a0a0b; --surface: #111113;
-  --border: rgba(255,255,255,0.07); --border-hover: rgba(255,255,255,0.14);
-  --text: #f0f0f0; --muted: #888;
-  --accent: #f59e0b; --accent2: #e11d48; --accent3: #0ea5e9; --green: #22c55e;
-  --mono: 'DM Mono', monospace; --display: 'Syne', sans-serif;
-}
-html, body, [data-testid="stAppViewContainer"] {
-  background: var(--bg) !important; color: var(--text) !important; font-family: var(--display);
-}
-#MainMenu, footer, header { visibility: hidden; }
-[data-testid="stExpandSidebarButton"], [data-testid="stExpandSidebarButton"] * { visibility: visible; }
-[data-testid="stDecoration"] { display: none; }
-[data-testid="stSidebar"] { background: var(--surface) !important; border-right: 1px solid var(--border) !important; }
-[data-testid="stSidebar"] *:not([data-testid="stIconMaterial"]) { font-family: var(--display) !important; }
-::-webkit-scrollbar { width: 4px; height: 4px; }
-::-webkit-scrollbar-track { background: var(--bg); }
-::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
-.kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; position: relative; overflow: hidden; transition: border-color 0.2s; margin-bottom: 8px; }
-.kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--accent); }
-.kpi:hover { border-color: var(--border-hover); }
-.kpi .k-label { font-size: 0.70rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-family: var(--mono); margin-bottom: 8px; }
-.kpi .k-value { font-size: 1.80rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1; }
-.kpi .k-hint { font-size: 0.72rem; color: var(--muted); margin-top: 6px; font-family: var(--mono); }
-.kpi .k-accent { color: var(--accent); }
-.dash-header { border-bottom: 1px solid var(--border); padding-bottom: 20px; margin-bottom: 24px; }
-.dash-eyebrow { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
-.dash-title { font-size: 1.90rem; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
-.dash-title span { color: var(--accent); }
-.dash-sub { font-size: 0.85rem; color: var(--muted); margin-top: 4px; font-family: var(--mono); }
-.insight { background: rgba(245,158,11,0.06); border: 1px solid rgba(245,158,11,0.20); border-left: 3px solid var(--accent); border-radius: 8px; padding: 14px 18px; font-size: 0.88rem; margin: 16px 0; line-height: 1.55; }
-.insight b { color: var(--accent); font-weight: 700; }
-.insight-label { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 6px; }
-.insight-blue { background: rgba(14,165,233,0.06); border-color: rgba(14,165,233,0.20); border-left-color: var(--accent3); }
-.insight-blue b, .insight-blue .insight-label { color: var(--accent3); }
-.section-label { font-family: var(--mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin-bottom: 12px; margin-top: 28px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-div[data-baseweb="tab-list"] { gap: 4px; border-bottom: 1px solid var(--border) !important; }
-button[data-baseweb="tab"] { font-family: var(--mono) !important; font-size: 0.78rem !important; letter-spacing: 0.08em !important; text-transform: uppercase !important; border-radius: 6px 6px 0 0 !important; padding: 10px 18px !important; color: var(--muted) !important; }
-button[data-baseweb="tab"][aria-selected="true"] { color: var(--accent) !important; background: rgba(245,158,11,0.06) !important; }
-[data-testid="stDataFrame"] { border: 1px solid var(--border) !important; border-radius: 8px; }
-span[data-tag], span[data-tag] * { color: #0a0a0b !important; }
-span[data-baseweb="tag"] { background: rgba(245,158,11,0.15) !important; }
+#MainMenu, footer, [data-testid="stHeader"], [data-testid="stDecoration"] { display: none; }
+.stMainBlockContainer { max-width: 1280px; padding-top: 2.2rem; padding-bottom: 4rem; }
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.2rem 3rem; }
+.top h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1; padding: 0; margin: 0 0 .5rem; }
+.top p { margin: 0; color: #a4adb5; font-size: 1.05rem; }
+.lamp { flex: 0 1 420px; min-width: 260px; }
+.lamp p { margin-bottom: .5rem; color: #eceeef; font-weight: 500; }
+.leds { display: flex; gap: 4px; padding: 9px 12px; border-radius: 99px; background: linear-gradient(#26292c, #0b0c0d); box-shadow: inset 0 1px 0 #44494e, inset 0 -1px 0 #000, 0 6px 14px rgb(0 0 0 / .5); }
+.leds i { flex: 1; height: 10px; border-radius: 2px; background: #33291a; }
+.leds i.on { background: #ffb020; box-shadow: 0 0 9px 1px rgb(255 165 20 / .75), inset 0 0 3px #fff3cf; animation: led .16s both; }
+@keyframes led { from { background: #33291a; box-shadow: none; } }
+dl.facts { padding: 0; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); border-block: 1px solid #31363b; margin: .4rem 0 1rem; }
+.facts > div { padding: 1rem 1.2rem 1rem 0; margin: 0; }
+.facts dt { color: #a4adb5; font-weight: 400; font-size: 1rem; }
+.stHtml .facts :is(div, dt, dd) { margin: 0; }
+.stHtml .facts > div { padding-left: 0; }
+.facts dd { font: 600 2.3rem/1.15 "Barlow Semi Condensed", Barlow, sans-serif; }
+.facts small { color: #a4adb5; font-size: .92rem; }
+.finding { font-size: 1.22rem; line-height: 1.5; max-width: 62ch; margin: .4rem 0 1rem; }
+.finding b { color: #f2a516; font-weight: 600; }
+.st-key-dates input { font-size: .82rem; padding-inline: .5rem 0; letter-spacing: -.02em; }
+h3 { padding-top: 1.4rem !important; }
+@media (max-width: 640px) { .st-key-filters [data-testid="stColumn"] { min-width: calc(50% - 1rem); flex: 1 1 calc(50% - 1rem); }
+  .facts { grid-template-columns: 1fr 1fr; } .facts dd { font-size: 1.8rem; } }
+@media (prefers-reduced-motion: reduce) { .leds i.on { animation: none; } }
 </style>
-""", unsafe_allow_html=True)
+""")
 
-
-def normalize_yes_no(v):
-    s = str(v).strip().lower()
-    if s in {"yes", "y", "true", "1"}: return "Yes"
-    if s in {"no", "n", "false", "0"}: return "No"
-    return "Unknown"
 
 @st.cache_data(show_spinner=False)
-def load_df(path):
-    df = pd.read_csv(path, encoding="utf-8-sig")
-    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
-    for c in ["Platform","Product_Featured","Post_Type","AI_Generated_Caption","Campaign"]:
-        if c in df.columns:
-            df[c] = df[c].astype(str).str.strip()
-    for c in ["Views","Likes","Comments","Shares","Saves"]:
-        if c in df.columns:
-            df[c] = pd.to_numeric(df[c], errors="coerce").fillna(0)
-        else:
-            df[c] = 0
-    df["AI_Generated_Caption"] = df["AI_Generated_Caption"].apply(normalize_yes_no)
-    df["Interactions"] = df["Likes"] + df["Comments"]
-    df["Total_Engagements"] = df["Interactions"] + df["Shares"] + df["Saves"]
-    df["Engagement_Rate"] = (df["Total_Engagements"] / df["Views"].replace(0, float("nan")) * 100).round(2)
+def load_posts(path):
+    df = pd.read_csv(path, encoding="utf-8-sig", parse_dates=["Date"]).dropna(subset=["Date"])
+    df[METRICS] = df[METRICS].apply(pd.to_numeric, errors="coerce").fillna(0)
+    df["Engagements"] = df[["Likes", "Comments", "Shares", "Saves"]].sum(axis=1)
+    df["Rate"] = df["Engagements"] / df["Views"].where(df["Views"] > 0) * 100
+    df["Caption"] = df["AI_Generated_Caption"].map({"Yes": "AI caption", "No": "Human caption"})
     return df
 
-def unique_sorted(df, col):
-    if col not in df.columns: return []
-    return sorted(df[col].dropna().astype(str).str.strip().unique().tolist(), key=str.lower)
 
-def top_val(s):
-    if s is None or s.empty: return "—"
-    s = s.dropna()
-    return str(s.idxmax()) if not s.empty else "—"
-
-def fmt_num(n):
-    n = float(n)
-    if n >= 1_000_000: return f"{n/1_000_000:.1f}M"
-    if n >= 1_000: return f"{n/1_000:.1f}K"
-    return str(int(n))
-
-def kpi(label, value, hint=None, accent=False):
-    hint_html = f'<div class="k-hint">{hint}</div>' if hint else ""
-    val_class = "k-value k-accent" if accent else "k-value"
-    st.markdown(f'<div class="kpi"><div class="k-label">{label}</div><div class="{val_class}">{value}</div>{hint_html}</div>', unsafe_allow_html=True)
-
-def insight_box(text, kind="amber"):
-    cls = {"amber": "", "blue": " insight-blue"}.get(kind, "")
-    label = {"amber": "📊 Insight", "blue": "💡 Recommendation"}.get(kind, "Insight")
-    st.markdown(f'<div class="insight{cls}"><div class="insight-label">{label}</div>{text}</div>', unsafe_allow_html=True)
-
-DARK_LAYOUT = dict(
-    template="plotly_dark", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-    margin=dict(l=10, r=10, t=44, b=10),
-    font=dict(family="DM Mono, monospace", size=11, color="#888"),
-    title_font=dict(family="Syne, sans-serif", size=14, color="#f0f0f0"),
-    hoverlabel=dict(bgcolor="#111113", bordercolor="#f59e0b", font=dict(color="#f0f0f0", size=12, family="DM Mono, monospace")),
-    legend=dict(bgcolor="rgba(0,0,0,0)", bordercolor="#222", borderwidth=1, font=dict(size=11)),
-)
-PLATFORM_COLORS = {"Instagram": "#fb7185", "YouTube": "#fbbf24", "TikTok": "#38bdf8"}
-AMBER = "#f59e0b"; RED = "#e11d48"; BLUE = "#0ea5e9"; GREEN = "#22c55e"
+def short(n):
+    return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:.1f}K" if n >= 1e3 else f"{n:.0f}"
 
 
-csv_path = os.path.join(os.path.dirname(__file__), "kellermann_data.csv")
-if not os.path.exists(csv_path):
-    st.error("kellermann_data.csv not found in same folder as app.py"); st.stop()
+def facts(*items):
+    cells = "".join(f"<div><dt>{label}</dt><dd>{value}</dd><small>{note}</small></div>" for label, value, note in items)
+    st.html(f'<dl class="facts">{cells}</dl>')
 
-df = load_df(csv_path)
-df = df[df["Date"].notna()].copy()
+
+def finding(text):
+    st.html(f'<p class="finding">{text}</p>')
+
+
+def summary(df, by):
+    """One row per group. The rate is the average of the post rates, so every post counts the same."""
+    return df.groupby(by).agg(Views=("Views", "sum"), Rate=("Rate", "mean"), Posts=("Views", "size"),
+                              PerPost=("Views", "mean")).reset_index()
+
+
+def show(fig, key, height, **layout):
+    fig.update_layout(**{
+        "height": height, "margin": dict(l=4, r=16, t=28, b=4), "paper_bgcolor": "rgba(0,0,0,0)", "plot_bgcolor": "rgba(0,0,0,0)",
+        "font": dict(family="Barlow, sans-serif", size=14, color=SOFT), "showlegend": False, "dragmode": False, "bargap": .42,
+        "hoverlabel": dict(bgcolor="#23272b", bordercolor="#4a5157", font=dict(color=INK, size=14)), **layout})
+    fig.update_xaxes(gridcolor=LINE, zerolinecolor=LINE, fixedrange=True, automargin=True)
+    fig.update_yaxes(gridcolor=LINE, zerolinecolor=LINE, fixedrange=True, automargin=True)
+    st.plotly_chart(fig, width="stretch", theme=None, key=key, config={"displayModeBar": False})
+
+
+def reach_and_rate(df, by, key, colors=None):
+    """Views and engagement rate as two charts with the same order of rows. On a phone they stack."""
+    s = summary(df, by).sort_values("Views")
+    for box, field, title, text in zip(st.columns(2), ("Views", "Rate"), ("Total views", "Average engagement rate"),
+                                       (s["Views"].map(short), s["Rate"].map("{:.1f}%".format))):
+        fill = s[by].map(colors) if colors else [AMBER if v == s[field].max() else GREY for v in s[field]]
+        fig = go.Figure(go.Bar(
+            y=s[by], x=s[field], orientation="h", marker=dict(color=fill, cornerradius=4), text=text, textposition="outside",
+            textfont=dict(color=INK), cliponaxis=False, customdata=s[["Views", "Rate", "Posts", "PerPost"]],
+            hovertemplate="<b>%{y}</b><br>%{customdata[0]:,.0f} views<br>%{customdata[1]:.1f}% engagement rate<br>"
+                          "%{customdata[2]} posts, %{customdata[3]:,.0f} views each<extra></extra>"))
+        fig.update_xaxes(range=[0, s[field].max() * 1.2], showticklabels=False, showgrid=False)
+        fig.update_yaxes(tickfont=dict(color=INK, size=15), ticksuffix="  ", showgrid=False)
+        with box:
+            st.markdown(title)
+            show(fig, f"{key}_{field}", 20 + 42 * len(s), margin=dict(l=4, r=16, t=4, b=4))
+
+
+def every_post(df, by, key):
+    """One dot per post, so the spread is visible and not only the average."""
+    st.caption("Engagement rate of each post. The amber bar marks the average.")
+    groups = summary(df, by).sort_values("Rate")
+    fig = go.Figure()
+    for i, g in enumerate(groups.itertuples()):
+        posts = df[df[by] == g[1]]
+        spread = [((n * .618) % 1 - .5) * .5 for n in range(len(posts))]
+        fig.add_scatter(x=posts["Rate"], y=[i + s for s in spread], mode="markers", marker=dict(size=9, color=GREY, opacity=.75, line=dict(width=1, color=SURFACE)),
+                        customdata=posts[["Platform", "Product_Featured", "Views"]],
+                        hovertemplate="%{customdata[0]}, %{customdata[1]}<br>%{x:.1f}% engagement rate<br>%{customdata[2]:,.0f} views<extra></extra>")
+        fig.add_shape(type="line", x0=g.Rate, x1=g.Rate, y0=i - .36, y1=i + .36, line=dict(color=AMBER, width=4))
+        fig.add_annotation(x=g.Rate, y=i + .36, text=f"{g.Rate:.1f}%", showarrow=False, yshift=11, font=dict(color=INK, size=15))
+    fig.update_yaxes(tickvals=list(range(len(groups))), ticktext=[f"{g[1]}<br>{g.Posts} posts  " for g in groups.itertuples()],
+                     tickfont=dict(color=INK, size=15), showgrid=False, zeroline=False, range=[-.6, len(groups) - .3])
+    fig.update_xaxes(ticksuffix="%")
+    show(fig, key, 90 + 88 * len(groups))
+
+
+posts = load_posts(CSV)
+head = st.container()
+first, last = posts["Date"].min().date(), posts["Date"].max().date()
+
+# Nothing picked means everything, so the filters start short and stay readable
+boxes = st.container(key="filters").columns(4)
+picked = {
+    "Platform": boxes[0].multiselect("Platform", sorted(posts["Platform"].unique()), placeholder="All platforms", key="platform"),
+    "Product_Featured": boxes[1].multiselect("Product", sorted(posts["Product_Featured"].unique(), key=str.lower), placeholder="All products", key="product"),
+    "Campaign": boxes[2].multiselect("Campaign type", sorted(posts["Campaign"].unique()), placeholder="All campaigns", key="campaign"),
+}
+span = boxes[3].date_input("Date range", (first, last), min_value=first, max_value=last, format="DD.MM.YYYY", key="dates")
+start, end = span if len(span) == 2 else (span[0], last)
+
+df = posts[posts["Date"].dt.date.between(start, end)]
+for column, values in picked.items():
+    if values:
+        df = df[df[column].isin(values)]
+
+lit = round(len(df) / len(posts) * 30) or (1 if len(df) else 0)
+leds = "".join(f'<i class="on" style="animation-delay:{i * 18}ms"></i>' if i < lit else "<i></i>" for i in range(30))
+head.html(f"""
+<div class="top">
+  <div><h1>Kellermann Command Center</h1><p>Campaign performance, captions and products. All {len(posts)} posts are simulated.</p></div>
+  <div class="lamp"><p>{len(df)} of {len(posts)} posts selected</p><div class="leds" aria-hidden="true">{leds}</div></div>
+</div>""")
+
 if df.empty:
-    st.error("No valid data found."); st.stop()
+    st.warning("No posts match these filters. Remove one of them or widen the dates.")
+    st.stop()
 
+performance, content, products, raw = st.tabs(["Performance", "Content and AI", "Products", "Raw data"])
 
-with st.sidebar:
-    st.markdown('<div style="font-family:Syne,sans-serif;font-size:1.1rem;font-weight:800;margin-bottom:4px;">💡 Kellermann</div>', unsafe_allow_html=True)
-    st.markdown('<div style="font-family:\'DM Mono\',monospace;font-size:0.70rem;color:#888;letter-spacing:0.12em;text-transform:uppercase;margin-bottom:20px;">Dashboard Controls</div>', unsafe_allow_html=True)
-    platforms = unique_sorted(df, "Platform")
-    products  = unique_sorted(df, "Product_Featured")
-    campaigns = unique_sorted(df, "Campaign")
-    sel_platforms = st.multiselect("Platform",      platforms, default=platforms, key="k_plat")
-    sel_products  = st.multiselect("Product",       products,  default=products,  key="k_prod")
-    sel_campaigns = st.multiselect("Campaign Type", campaigns, default=campaigns, key="k_camp")
-    min_d, max_d = df["Date"].min().date(), df["Date"].max().date()
-    sel_range = st.date_input("Date Range", value=(min_d, max_d), min_value=min_d, max_value=max_d, key="k_date")
-    start_d = sel_range[0] if isinstance(sel_range, (tuple, list)) and len(sel_range) >= 1 else min_d
-    end_d   = sel_range[1] if isinstance(sel_range, (tuple, list)) and len(sel_range) >= 2 else max_d
-    st.divider()
-    st.markdown('<div style="font-family:\'DM Mono\',monospace;font-size:0.65rem;color:#888;text-transform:uppercase;letter-spacing:0.1em;">Note: Simulated data for demo purposes</div>', unsafe_allow_html=True)
+with performance:
+    facts(("Total views", short(df["Views"].sum()), f"{df['Views'].mean():,.0f} per post"),
+          ("Total engagements", short(df["Engagements"].sum()), "Likes, comments, shares and saves"),
+          ("Average engagement rate", f"{df['Rate'].mean():.1f}%", "Engagements divided by views"),
+          ("Posts analysed", len(df), f"{df['Date'].min():%d %b} to {df['Date'].max():%d %b %Y}"))
 
-fdf = df.copy()
-if sel_platforms: fdf = fdf[fdf["Platform"].isin(sel_platforms)]
-if sel_products:  fdf = fdf[fdf["Product_Featured"].isin(sel_products)]
-if sel_campaigns and "Campaign" in fdf.columns: fdf = fdf[fdf["Campaign"].isin(sel_campaigns)]
-fdf = fdf[(fdf["Date"].dt.date >= start_d) & (fdf["Date"].dt.date <= end_d)]
+    by_platform = summary(df, "Platform").set_index("Platform")
+    reach, rate = by_platform["Views"].idxmax(), by_platform["Rate"].idxmax()
+    if len(by_platform) > 1:
+        lead = f"<b>{reach}</b> brings the most views, {short(by_platform.at[reach, 'Views'])} from {by_platform.at[reach, 'Posts']} posts"
+        finding(lead + (", and also the best engagement rate. More posts there are the first thing to try." if reach == rate else
+                        f". <b>{rate}</b> has the better engagement rate at {by_platform.at[rate, 'Rate']:.1f}%, so its content is worth copying."))
 
-st.markdown("""
-<div class="dash-header">
-  <div class="dash-eyebrow">Social Media Intelligence · Simulated Data</div>
-  <div class="dash-title">Kellermann <span>Command Center</span></div>
-  <div class="dash-sub">Campaign performance · Content analysis · AI caption impact · Platform breakdown</div>
-</div>
-""", unsafe_allow_html=True)
+    st.subheader("Views per week")
+    weekly = df.groupby([df["Date"].dt.to_period("W").dt.start_time, "Platform"])["Views"].sum().unstack().sort_index()
+    fig = go.Figure()
+    for name in weekly:
+        fig.add_scatter(x=weekly.index, y=weekly[name], name=name, mode="lines+markers", connectgaps=True,
+                        line=dict(color=PLATFORM_COLORS.get(name, GREY), width=2), marker=dict(size=6),
+                        hovertemplate="%{y:,.0f} views")
+    fig.update_xaxes(hoverformat="Week of %d %b %Y", showgrid=False)
+    fig.update_yaxes(tickformat="~s", rangemode="tozero")
+    show(fig, "weekly", 360, showlegend=True, hovermode="x unified", legend=dict(orientation="h", y=1.12, x=0, font=dict(color=INK, size=15)))
 
-tab1, tab2, tab3, tab4 = st.tabs(["01 · Performance", "02 · Content & AI", "03 · Products", "04 · Raw Data"])
+    st.subheader("Platforms")
+    reach_and_rate(df, "Platform", "platforms", PLATFORM_COLORS)
+    st.subheader("Campaign types")
+    reach_and_rate(df, "Campaign", "campaigns")
 
+    st.subheader("What people do")
+    kinds = df[["Likes", "Comments", "Shares", "Saves"]].sum().sort_values()
+    fig = go.Figure(go.Bar(y=kinds.index, x=kinds, orientation="h", marker=dict(color=GREY, cornerradius=4), cliponaxis=False,
+                           text=(kinds / kinds.sum() * 100).map("{:.0f}%".format), textposition="outside", textfont=dict(color=INK),
+                           hovertemplate="<b>%{y}</b><br>%{x:,.0f}<extra></extra>"))
+    fig.update_xaxes(showticklabels=False, showgrid=False, range=[0, kinds.max() * 1.12])
+    fig.update_yaxes(tickfont=dict(color=INK, size=15), ticksuffix="  ")
+    show(fig, "kinds", 210)
 
-# ── TAB 1 ─────────────────────────────────────────────────────────
-with tab1:
-    if fdf.empty:
-        st.warning("No data for selected filters.")
+with content:
+    captions = summary(df, "Caption").set_index("Caption")
+    if len(captions) == 2:
+        ai, human = captions.at["AI caption", "Rate"], captions.at["Human caption", "Rate"]
+        finding(f"Posts with an AI caption reach <b>{ai:.1f}%</b> on average, posts with a human caption <b>{human:.1f}%</b>. "
+                f"That is a gap of {abs(ai - human):.1f} points in this simulated data.")
     else:
-        total_views  = int(fdf["Views"].sum())
-        total_eng    = int(fdf["Total_Engagements"].sum())
-        avg_er       = float(fdf["Engagement_Rate"].mean())
-        total_posts  = len(fdf)
-        top_platform = top_val(fdf.groupby("Platform")["Views"].sum())
-        best_er_plat = top_val(fdf.groupby("Platform")["Engagement_Rate"].mean())
+        finding("The current filters leave only one caption type, so AI and human captions cannot be compared.")
+    st.subheader("AI captions and human captions")
+    every_post(df, "Caption", "captions")
 
-        c1,c2,c3,c4 = st.columns(4, gap="small")
-        with c1: kpi("Total Views",        fmt_num(total_views))
-        with c2: kpi("Total Engagements",  fmt_num(total_eng), hint="Likes + Comments + Shares + Saves")
-        with c3: kpi("Avg Engagement Rate", f"{avg_er:.1f}%", accent=True)
-        with c4: kpi("Posts Analyzed",     str(total_posts))
+    st.subheader("Post formats")
+    every_post(df, "Post_Type", "formats")
 
-        insight_box(
-            f"<b>{top_platform}</b> is the highest-reach platform with "
-            f"<b>{fmt_num(int(fdf[fdf['Platform']==top_platform]['Views'].sum()))}</b> total views. "
-            + (f"It also has the highest engagement rate. Recommendation: <b>scale volume on {top_platform}</b>."
-               if best_er_plat == top_platform else
-               f"However, <b>{best_er_plat}</b> drives the highest engagement rate. "
-               f"Recommendation: <b>scale volume on {top_platform}</b> and "
-               f"<b>optimise content quality on {best_er_plat}</b>.")
-        )
+    st.subheader("Format and caption together")
+    combos = summary(df, ["Post_Type", "Caption"])
+    best = combos.loc[combos["Rate"].idxmax()]
+    finding(f"The best combination is <b>{best['Post_Type']} with {'an' if best['Caption'][0] == 'A' else 'a'} {best['Caption']}</b>: {best['Rate']:.1f}% on average from {best['Posts']} posts.")
+    grid, count = (combos.pivot(index="Post_Type", columns="Caption", values=v) for v in ("Rate", "Posts"))
+    fig = go.Figure(go.Heatmap(z=grid, x=grid.columns, y=grid.index, customdata=count, xgap=3, ygap=3,
+                               colorscale=[[0, "#3a2c12"], [1, "#ffbf47"]], showscale=False,
+                               hovertemplate="<b>%{y}, %{x}</b><br>%{z:.1f}% from %{customdata} posts<extra></extra>"))
+    middle = (grid.min().min() + grid.max().max()) / 2
+    for row in grid.index:
+        for column in grid.columns:
+            if pd.notna(v := grid.at[row, column]):
+                fig.add_annotation(x=column, y=row, text=f"<b>{v:.1f}%</b>", showarrow=False, font=dict(color="#120c02" if v > middle else INK, size=16))
+    fig.update_xaxes(side="top", tickfont=dict(color=INK, size=15), showgrid=False)
+    fig.update_yaxes(tickfont=dict(color=INK, size=15), ticksuffix="  ", showgrid=False)
+    show(fig, "grid", 70 + 58 * len(grid))
 
-        # ── Line chart
-        st.markdown('<div class="section-label">Views Over Time — by Platform</div>', unsafe_allow_html=True)
-        ts = fdf.assign(Week=fdf["Date"].dt.to_period("W").apply(lambda r: r.start_time))
-        ts = ts.groupby(["Week","Platform"], as_index=False)["Views"].sum()
-        fig_ts = px.line(ts, x="Week", y="Views", color="Platform",
-                         color_discrete_map=PLATFORM_COLORS, markers=True)
-        fig_ts.update_traces(line=dict(width=2.5), marker=dict(size=5))
-        # Clean hover per trace
-        for trace in fig_ts.data:
-            trace.hovertemplate = f"<b>{trace.name}</b><br>Week: %{{x|%b %d, %Y}}<br>Views: %{{y:,.0f}}<extra></extra>"
-        fig_ts.update_layout(
-            title="Weekly Views by Platform",
-            xaxis_title="", yaxis_title="Total Views",
-            **DARK_LAYOUT
-        )
-        fig_ts.update_xaxes(showgrid=False, zeroline=False, color="#999")
-        fig_ts.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
-        st.plotly_chart(fig_ts, width="stretch", key="ts_line")
+with products:
+    by_product = summary(df, "Product_Featured").set_index("Product_Featured")
+    total, each, liked = by_product["Views"].idxmax(), by_product["PerPost"].idxmax(), by_product["Rate"].idxmax()
+    facts(("Most views in total", total, f"{short(by_product.at[total, 'Views'])} from {by_product.at[total, 'Posts']} posts"),
+          ("Most views per post", each, f"{by_product.at[each, 'PerPost']:,.0f} per post"),
+          ("Best engagement rate", liked, f"{by_product.at[liked, 'Rate']:.1f}% on average"))
+    if total != each:
+        finding(f"<b>{total}</b> leads in total views, helped by {by_product.at[total, 'Posts']} posts. Counted per post, <b>{each}</b> reaches more people.")
 
-        col_a, col_b = st.columns(2, gap="large")
-        with col_a:
-            st.markdown('<div class="section-label">Platform — Views vs Engagement Rate</div>', unsafe_allow_html=True)
-            plat_sum = fdf.groupby("Platform", as_index=False).agg(
-                Views=("Views","sum"), ER=("Engagement_Rate","mean"), Posts=("Platform","count"))
-            fig_bub = px.scatter(plat_sum, x="Views", y="ER", size="Posts",
-                                 color="Platform", color_discrete_map=PLATFORM_COLORS,
-                                 text="Platform", size_max=55)
-            fig_bub.update_traces(
-                textposition="top center", textfont=dict(size=11, color="#f0f0f0"),
-                hovertemplate="<b>%{text}</b><br>Total Views: %{x:,.0f}<br>Avg ER: %{y:.1f}%<br>Posts: %{marker.size}<extra></extra>"
-            )
-            fig_bub.update_layout(
-                title="Views vs Engagement Rate by Platform",
-                xaxis_title="Total Views", yaxis_title="Avg Engagement Rate (%)",
-                showlegend=False, **DARK_LAYOUT
-            )
-            fig_bub.update_xaxes(showgrid=False, zeroline=False, color="#999")
-            fig_bub.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
-            st.plotly_chart(fig_bub, width="stretch", key="plat_bubble")
+    st.subheader("All products")
+    reach_and_rate(df, "Product_Featured", "products")
 
-        with col_b:
-            st.markdown('<div class="section-label">Engagement Breakdown — Likes / Comments / Shares / Saves</div>', unsafe_allow_html=True)
-            eng_totals = {"Likes": int(fdf["Likes"].sum()), "Comments": int(fdf["Comments"].sum()),
-                          "Shares": int(fdf["Shares"].sum()), "Saves": int(fdf["Saves"].sum())}
-            fig_donut = go.Figure(go.Pie(
-                labels=list(eng_totals.keys()), values=list(eng_totals.values()), hole=0.55,
-                marker=dict(colors=[AMBER, RED, BLUE, GREEN], line=dict(color="#0a0a0b", width=2)),
-                textinfo="percent+label", textfont=dict(size=11),
-                hovertemplate="<b>%{label}</b><br>Total: %{value:,}<br>Share: %{percent}<extra></extra>",
-            ))
-            fig_donut.update_layout(title="Engagement Type Split", showlegend=False, **DARK_LAYOUT)
-            st.plotly_chart(fig_donut, width="stretch", key="eng_donut")
+    st.subheader("Reach and response per post")
+    fig = go.Figure(go.Scatter(x=by_product["PerPost"], y=by_product["Rate"], mode="markers+text", text=by_product.index, textposition="top center",
+                               textfont=dict(color=INK, size=15), cliponaxis=False, customdata=by_product["Posts"],
+                               marker=dict(size=15, color=[AMBER if p in (each, liked) else GREY for p in by_product.index]),
+                               hovertemplate="<b>%{text}</b><br>%{x:,.0f} views per post<br>%{y:.1f}% engagement rate<br>%{customdata} posts<extra></extra>"))
+    fig.update_xaxes(title="Views per post", tickformat=",.0f", nticks=6)
+    fig.update_yaxes(title=dict(text="Average engagement rate", standoff=14), ticksuffix="%", nticks=6)
+    show(fig, "product_map", 420, margin=dict(l=4, r=40, t=28, b=4))
 
-        # ── Campaign bar
-        st.markdown('<div class="section-label">Campaign Type — Views & Engagement Rate</div>', unsafe_allow_html=True)
-        if "Campaign" in fdf.columns and fdf["Campaign"].nunique() > 0:
-            camp = fdf.groupby("Campaign", as_index=False).agg(
-                Views=("Views","sum"), ER=("Engagement_Rate","mean"), Posts=("Campaign","count")
-            ).sort_values("Views", ascending=True)
-            fig_camp = px.bar(camp, y="Campaign", x="Views", orientation="h", text="Views",
-                              color="ER", color_continuous_scale=[[0,"#1a1a1a"],[0.5,AMBER],[1.0,RED]])
-            fig_camp.update_traces(
-                texttemplate="%{text:,.0f}", textposition="outside", cliponaxis=False,
-                hovertemplate="<b>%{y}</b><br>Total Views: %{x:,.0f}<extra></extra>"
-            )
-            fig_camp.update_layout(
-                title="Campaign Performance — Total Views (color = Avg ER %)",
-                xaxis_range=[0, camp["Views"].max() * 1.12],
-                xaxis_title="Total Views", yaxis_title="",
-                coloraxis_colorbar=dict(title="Avg ER %", title_font=dict(size=10,color="#888"),
-                                        tickfont=dict(size=10,color="#888"), thickness=10),
-                **DARK_LAYOUT
-            )
-            fig_camp.update_xaxes(showgrid=False, zeroline=False, color="#999")
-            fig_camp.update_yaxes(showgrid=False, zeroline=False, color="#aaa")
-            st.plotly_chart(fig_camp, width="stretch", key="camp_bar")
-
-
-# ── TAB 2 ─────────────────────────────────────────────────────────
-with tab2:
-    if fdf.empty:
-        st.warning("No data for selected filters.")
-    else:
-        ai_df = fdf[fdf["AI_Generated_Caption"].isin(["Yes","No"])]
-        ai_stats = ai_df.groupby("AI_Generated_Caption", as_index=False).agg(
-            Avg_ER=("Engagement_Rate","mean"), Posts=("AI_Generated_Caption","count"))
-        avg_er_by_type = ai_stats.set_index("AI_Generated_Caption")["Avg_ER"]
-        if {"Yes", "No"} <= set(avg_er_by_type.index):
-            diff = avg_er_by_type["Yes"] - avg_er_by_type["No"]
-            direction = "outperforming" if diff > 0 else "underperforming vs."
-            insight_box(
-                f"AI-generated captions are <b>{direction} human-written captions</b> by "
-                f"<b>{abs(diff):.1f} percentage points</b> in engagement rate. "
-                + ("Scale up AI prompting." if diff > 0 else "Refine AI prompts — try product-specific language.")
-            )
-        else:
-            insight_box("The current filters leave only one caption type, so AI and human captions cannot be compared.")
-
-        col1, col2 = st.columns(2, gap="large")
-        with col1:
-            st.markdown('<div class="section-label">AI-Generated vs Human Captions — Avg Engagement Rate</div>', unsafe_allow_html=True)
-            ai_colors = [AMBER if x=="Yes" else "#444" for x in ai_stats["AI_Generated_Caption"]]
-            fig_ai = go.Figure()
-            for _, row in ai_stats.iterrows():
-                color = AMBER if row["AI_Generated_Caption"] == "Yes" else "#444"
-                label = "AI Caption" if row["AI_Generated_Caption"] == "Yes" else "Human Caption"
-                fig_ai.add_trace(go.Bar(
-                    x=[row["AI_Generated_Caption"]],
-                    y=[row["Avg_ER"]],
-                    name=label,
-                    marker_color=color,
-                    text=[f"{row['Avg_ER']:.1f}%"],
-                    textposition="outside",
-                    hovertemplate=f"<b>{label}</b><br>Avg Engagement Rate: {row['Avg_ER']:.1f}%<br>Posts analyzed: {int(row['Posts'])}<extra></extra>",
-                ))
-            fig_ai.update_layout(
-                title="AI vs Human Captions — Avg Engagement Rate",
-                xaxis_title="Caption Type", yaxis_title="Avg Engagement Rate (%)",
-                showlegend=False, **DARK_LAYOUT
-            )
-            fig_ai.update_xaxes(showgrid=False, zeroline=False, color="#aaa",
-                                 ticktext=["Human Caption", "AI Caption"],
-                                 tickvals=["No", "Yes"])
-            fig_ai.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
-            st.plotly_chart(fig_ai, width="stretch", key="ai_bar")
-
-        with col2:
-            st.markdown('<div class="section-label">Post Format — Avg Engagement Rate</div>', unsafe_allow_html=True)
-            pt = fdf.groupby("Post_Type", as_index=False).agg(
-                ER=("Engagement_Rate","mean"), Posts=("Post_Type","count")
-            ).sort_values("ER", ascending=False)
-            top_pt = pt.iloc[0]["Post_Type"] if not pt.empty else "—"
-            fig_pt = go.Figure()
-            for _, row in pt.iterrows():
-                color = AMBER if row["Post_Type"] == top_pt else "#333"
-                fig_pt.add_trace(go.Bar(
-                    x=[row["Post_Type"]], y=[row["ER"]],
-                    marker_color=color,
-                    text=[f"{row['ER']:.1f}%"],
-                    textposition="outside",
-                    hovertemplate=f"<b>{row['Post_Type']}</b><br>Avg ER: {row['ER']:.1f}%<br>Posts: {int(row['Posts'])}<extra></extra>",
-                    showlegend=False,
-                ))
-            fig_pt.update_layout(
-                title="Post Format — Avg Engagement Rate",
-                xaxis_title="Post Format", yaxis_title="Avg Engagement Rate (%)",
-                showlegend=False, **DARK_LAYOUT
-            )
-            fig_pt.update_xaxes(showgrid=False, zeroline=False, color="#aaa")
-            fig_pt.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
-            st.plotly_chart(fig_pt, width="stretch", key="pt_bar")
-
-        st.markdown('<div class="section-label">AI Caption × Post Format — Engagement Rate Heatmap</div>', unsafe_allow_html=True)
-        heat = (fdf[fdf["AI_Generated_Caption"].isin(["Yes","No"])]
-                .groupby(["Post_Type","AI_Generated_Caption"], as_index=False)["Engagement_Rate"]
-                .mean().round(2))
-        heat_pivot = heat.pivot(index="Post_Type", columns="AI_Generated_Caption",
-                                values="Engagement_Rate")
-        if not heat.empty:
-            best = heat.loc[heat["Engagement_Rate"].idxmax()]
-            caption = "AI-generated" if best["AI_Generated_Caption"] == "Yes" else "human-written"
-            insight_box(f"<b>{best['Post_Type']}</b> posts with <b>{caption} captions</b> have the highest avg engagement rate "
-                        f"({best['Engagement_Rate']:.1f}%). This is the recommended combination for the next campaign cycle.", kind="blue")
-        fig_heat = px.imshow(heat_pivot,
-                             color_continuous_scale=[[0,"#111113"],[0.5,"#7c2d12"],[1.0,AMBER]],
-                             text_auto=".1f",
-                             labels=dict(x="AI Caption Used", y="Post Format", color="Avg ER %"),
-                             aspect="auto")
-        fig_heat.update_traces(
-            textfont=dict(size=13, color="#fff"),
-            hovertemplate="<b>%{y}</b> · AI Caption: <b>%{x}</b><br>Avg Engagement Rate: <b>%{z:.1f}%</b><extra></extra>"
-        )
-        fig_heat.update_layout(
-            title="Engagement Rate by Format × AI Caption",
-            **DARK_LAYOUT
-        )
-        fig_heat.update_coloraxes(colorbar=dict(thickness=10, tickfont=dict(size=10,color="#888"),
-                                                title=dict(text="Avg ER %", font=dict(size=10,color="#888"))))
-        st.plotly_chart(fig_heat, width="stretch", key="heat_map")
-
-
-# ── TAB 3 ─────────────────────────────────────────────────────────
-with tab3:
-    if fdf.empty:
-        st.warning("No data for selected filters.")
-    else:
-        prod = fdf.groupby("Product_Featured", as_index=False).agg(
-            Views=("Views","sum"), ER=("Engagement_Rate","mean"),
-            Posts=("Product_Featured","count"), Engagements=("Total_Engagements","sum")
-        ).sort_values("Views", ascending=False)
-
-        top_prod    = prod.iloc[0]["Product_Featured"] if not prod.empty else "—"
-        top_er_prod = top_val(fdf.groupby("Product_Featured")["Engagement_Rate"].mean())
-
-        c1,c2 = st.columns(2)
-        with c1: kpi("Top Product (Views)", top_prod,    hint="Highest total reach")
-        with c2: kpi("Top Product (ER)",    top_er_prod, hint="Most engaging audience", accent=True)
-
-        insight_box(
-            f"<b>{top_prod}</b> dominates in raw reach — ideal for awareness campaigns. "
-            f"<b>{top_er_prod}</b> generates the strongest community response, best for "
-            f"<b>conversion-focused content</b> like testimonials and installation guides."
-        )
-
-        # ── Product bar — using go.Bar so colors apply correctly
-        st.markdown('<div class="section-label">Total Views per Product</div>', unsafe_allow_html=True)
-        prod_sorted = prod.sort_values("Views", ascending=True)
-        fig_prod = go.Figure()
-        for _, row in prod_sorted.iterrows():
-            color = AMBER if row["Product_Featured"] == top_prod else "#2a2a2e"
-            fig_prod.add_trace(go.Bar(
-                y=[row["Product_Featured"]], x=[row["Views"]],
-                orientation="h",
-                marker_color=color,
-                text=[f"{int(row['Views']):,}"],
-                textposition="outside",
-                hovertemplate=f"<b>{row['Product_Featured']}</b><br>Total Views: {int(row['Views']):,}<br>Avg ER: {row['ER']:.1f}%<br>Posts: {int(row['Posts'])}<extra></extra>",
-                showlegend=False,
-            ))
-        fig_prod.update_layout(
-            title="Total Views per Product (amber = top performer)",
-            xaxis_range=[0, prod["Views"].max() * 1.12],
-            xaxis_title="Total Views", yaxis_title="",
-            showlegend=False, **DARK_LAYOUT
-        )
-        fig_prod.update_xaxes(showgrid=False, zeroline=False, color="#999")
-        fig_prod.update_yaxes(showgrid=False, zeroline=False, color="#aaa")
-        st.plotly_chart(fig_prod, width="stretch", key="prod_bar")
-
-        # ── Product bubble
-        st.markdown('<div class="section-label">Product — Views vs Engagement Rate (bubble size = post count)</div>', unsafe_allow_html=True)
-        fig_sc = go.Figure()
-        for _, row in prod.iterrows():
-            color = AMBER if row["Product_Featured"] == top_prod else BLUE
-            fig_sc.add_trace(go.Scatter(
-                x=[row["Views"]], y=[row["ER"]],
-                mode="markers+text",
-                marker=dict(size=max(row["Posts"] * 2, 12), color=color,
-                            line=dict(color="#333", width=1), opacity=0.85),
-                text=[row["Product_Featured"]],
-                textposition="top center",
-                textfont=dict(size=10, color="#ccc"),
-                hovertemplate=f"<b>{row['Product_Featured']}</b><br>Total Views: {int(row['Views']):,}<br>Avg ER: {row['ER']:.1f}%<br>Posts: {int(row['Posts'])}<extra></extra>",
-                showlegend=False,
-            ))
-        fig_sc.update_layout(
-            title="Views vs Engagement Rate by Product (bubble size = post count)",
-            xaxis_title="Total Views", yaxis_title="Avg Engagement Rate (%)",
-            showlegend=False, **DARK_LAYOUT
-        )
-        fig_sc.update_xaxes(showgrid=False, zeroline=False, color="#999")
-        fig_sc.update_yaxes(showgrid=True, gridcolor="rgba(255,255,255,0.04)", zeroline=False, color="#999")
-        st.plotly_chart(fig_sc, width="stretch", key="prod_bubble")
-
-
-# ── TAB 4 ─────────────────────────────────────────────────────────
-with tab4:
-    if fdf.empty:
-        st.warning("No data for selected filters.")
-    else:
-        st.markdown('<div class="section-label">All Posts — Sorted by Total Engagements</div>', unsafe_allow_html=True)
-        display_cols = ["Date","Platform","Product_Featured","Post_Type","Campaign",
-                        "Views","Likes","Comments","Shares","Saves",
-                        "Total_Engagements","Engagement_Rate","AI_Generated_Caption"]
-        display_cols = [c for c in display_cols if c in fdf.columns]
-        st.dataframe(fdf[display_cols].sort_values("Total_Engagements", ascending=False).reset_index(drop=True),
-                     width="stretch", hide_index=True)
-        csv_out = fdf[display_cols].to_csv(index=False).encode("utf-8")
-        st.download_button("⬇ Download filtered data as CSV", data=csv_out,
-                           file_name="kellermann_filtered.csv", mime="text/csv", key="dl_csv")
+with raw:
+    st.subheader("All posts, most engagements first")
+    table = (df.sort_values("Engagements", ascending=False)
+             .rename(columns={"Product_Featured": "Product", "Post_Type": "Format", "Rate": "Engagement rate"})
+             [["Date", "Platform", "Product", "Format", "Campaign", "Caption", *METRICS, "Engagements", "Engagement rate"]])
+    st.dataframe(table, width="stretch", height=560, hide_index=True, column_config={
+        "Date": st.column_config.DateColumn(format="DD.MM.YYYY"),
+        "Engagement rate": st.column_config.NumberColumn(format="%.1f%%"),
+        **{m: st.column_config.NumberColumn(format="localized") for m in [*METRICS, "Engagements"]}})
+    st.download_button("Download filtered data as CSV", table.to_csv(index=False).encode("utf-8-sig"), "kellermann_filtered.csv", "text/csv", icon=":material/download:")

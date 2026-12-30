@@ -12,14 +12,4 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r requirements.txt
-      - name: Load the dashboard with its sample data
-        run: |
-          python - <<'PY'
-          import pandas as pd
-          from streamlit.testing.v1 import AppTest
-          posts = pd.read_csv("kellermann_data.csv")
-          assert len(posts) == 180
-          assert posts["Platform"].notna().all()
-          app = AppTest.from_file("app.py").run(timeout=45)
-          assert not app.exception, app.exception
-          PY
+      - run: python test_app.py
