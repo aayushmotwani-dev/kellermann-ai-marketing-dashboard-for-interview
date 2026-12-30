@@ -2,6 +2,10 @@
 
 I built this dashboard for my working student application at Kellermann GmbH. It uses **180 simulated posts** to explore campaign performance and compare AI-generated captions with manually written ones. The results describe the sample dataset only.
 
+![Simulated views by platform. TikTok had 911,299 views from 42 posts, YouTube 706,220 from 58 and Instagram 645,039 from 80.](docs/platform-views.svg)
+
+[View the simulated post data](kellermann_data.csv)
+
 ---
 
 ## What It Does

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="366" viewBox="0 0 1000 366" role="img" aria-labelledby="title description">
+<title id="title">Total views by platform</title>
+<desc id="description">SIMULATED DATA   /   JAN–JUN 2024</desc>
+<rect width="1000" height="366" rx="16" fill="#12212d"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#f3f7fa">
+<text x="40" y="46" font-weight="bold" font-size="18" letter-spacing="2" fill="#ffb078">SIMULATED DATA   /   JAN–JUN 2024</text>
+<text x="40" y="92" font-weight="bold" font-size="34">Total views by platform</text>
+<g transform="translate(40 127)">
+<text y="23" font-size="24" font-weight="bold">TikTok</text><text y="48" font-size="18" fill="#b9c9d5">42 posts</text>
+<rect x="162" y="7" width="606" height="32" fill="#283d4c" rx="4"/>
+<rect x="162" y="7" width="552" height="32" fill="#ffb078" rx="4"/>
+<text x="918" y="32" font-size="26" text-anchor="end">911,299</text></g>
+<g transform="translate(40 201)">
+<text y="23" font-size="24" font-weight="bold">YouTube</text><text y="48" font-size="18" fill="#b9c9d5">58 posts</text>
+<rect x="162" y="7" width="606" height="32" fill="#283d4c" rx="4"/>
+<rect x="162" y="7" width="428" height="32" fill="#f5c99b" rx="4"/>
+<text x="918" y="32" font-size="26" text-anchor="end">706,220</text></g>
+<g transform="translate(40 275)">
+<text y="23" font-size="24" font-weight="bold">Instagram</text><text y="48" font-size="18" fill="#b9c9d5">80 posts</text>
+<rect x="162" y="7" width="606" height="32" fill="#283d4c" rx="4"/>
+<rect x="162" y="7" width="391" height="32" fill="#ffdcb8" rx="4"/>
+<text x="918" y="32" font-size="26" text-anchor="end">645,039</text></g>
+</g></svg>
