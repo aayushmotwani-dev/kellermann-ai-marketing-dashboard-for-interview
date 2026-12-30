@@ -1,8 +1,6 @@
-# Kellermann Marketing Dashboard
+# Kellermann — social media analytics with Python and Streamlit
 
-A social media analytics dashboard built for **Kellermann GmbH**, a premium German motorcycle LED indicator brand. Tracks campaign performance, compares AI-generated vs human-written caption effectiveness, and surfaces content recommendations — all inside a dark-themed Streamlit UI.
-
-> Built as part of my application for the Online Marketing Werkstudent role at Kellermann.
+I built this dashboard for my working student application at Kellermann GmbH. It uses **180 simulated posts** to explore campaign performance and compare AI-generated captions with manually written ones. The results describe the sample dataset only.
 
 ---
 
@@ -110,3 +108,7 @@ kellermann-ai-marketing-dashboard-for-interview/
 Kellermann GmbH makes high-end motorcycle LED indicators sold across Europe. The challenge this dashboard addresses: as a small marketing team, how do you quickly identify which platforms, products, post formats, and caption strategies are actually worth doubling down on — without digging through spreadsheets?
 
 The goal was to build something that could realistically sit in a weekly marketing review and give clear, actionable answers without requiring a data analyst.
+
+---
+
+[Aayush Motwani](https://github.com/aayushmotwani-dev) · [Engineering portfolio](https://aayushmotwani.vercel.app/)
